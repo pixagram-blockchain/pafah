@@ -38,16 +38,16 @@ ARG GIT_LAST_LOG_MESSAGE
 ARG GIT_LAST_COMMITTER
 ARG GIT_LAST_COMMIT_DATE
 LABEL org.opencontainers.image.created="$BUILD_TIME"
-LABEL org.opencontainers.image.url="https://hive.io/"
-LABEL org.opencontainers.image.documentation="https://gitlab.syncad.com/hive/HAfAH"
-LABEL org.opencontainers.image.source="https://gitlab.syncad.com/hive/HAfAH"
+LABEL org.opencontainers.image.url="https://pixagram.com/"
+LABEL org.opencontainers.image.documentation="https://github.com/pixagram-blockchain/pafah"
+LABEL org.opencontainers.image.source="https://github.com/pixagram-blockchain/pafah"
 ARG API_VERSION
 LABEL org.opencontainers.image.version="$API_VERSION"
 LABEL org.opencontainers.image.revision="$GIT_COMMIT_SHA"
 LABEL org.opencontainers.image.licenses="MIT"
-LABEL org.opencontainers.image.ref.name="HAfAH"
-LABEL org.opencontainers.image.title="HAF Account History (HAfAH) Image"
-LABEL org.opencontainers.image.description="Runs HAfAH application"
+LABEL org.opencontainers.image.ref.name="PAFAH"
+LABEL org.opencontainers.image.title="PAF Account History (PAFAH) Image"
+LABEL org.opencontainers.image.description="Runs the PAFAH application"
 LABEL io.hive.image.branch="$GIT_CURRENT_BRANCH"
 LABEL io.hive.image.commit.log_message="$GIT_LAST_LOG_MESSAGE"
 LABEL io.hive.image.commit.author="$GIT_LAST_COMMITTER"

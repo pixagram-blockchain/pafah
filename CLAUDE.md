@@ -1,6 +1,10 @@
-# HAfAH
+# PAFAH
 
-Read-only HAF app implementing account history API. Pure SQL (PostgreSQL + PostgREST).
+PAFAH (PAF Account History) is Pixagram's fork of HAfAH: a read-only HAF app implementing the account history API. Pure SQL (PostgreSQL + PostgREST). `README.md` describes it as Pixagram runs it; Pixamind carries it as a submodule and installs it.
+
+## Names
+
+PAFAH is the name of the repository. Nothing inside is renamed: the schemas `hafah_backend` and `hafah_endpoints`, the roles `hafah_owner` and `hafah_user`, the REST path `/hafah-api` and the names of files and folders are HAfAH's. Pixamind's SQL calls `hafah_backend.*`, and keeping the names lets Hive's releases be merged. The database it runs in is PAF's and keeps HAF's names too (`haf_block_log`, `haf_admin`, `hive`, `hafd`). The sections below are upstream's.
 
 ## Tech Stack
 - PostgreSQL 14+, PL/pgSQL, PostgREST

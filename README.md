@@ -1,172 +1,72 @@
-# HAfAH - HAF Account History
+# PAFAH
 
-HAfAH is a **read-only** HAF application that implements the account history API for the Hive blockchain. It's a PostgREST-based web server that responds to account history REST calls using data stored in a [HAF database](https://gitlab.syncad.com/hive/haf).
+PAFAH, PAF Account History, is [HAfAH](https://gitlab.syncad.com/hive/HAfAH) (HAF Account History) for
+[Pixagram](https://pixagram.com), the pixel-art blockchain forked from [Hive](https://hive.io). It is a
+read-only application on [PAF](https://github.com/pixagram-blockchain/paf): SQL functions that answer
+account-history questions (the operations of an account or of a block, a transaction by its id, a range
+of blocks) from the database PAF fills, without a replay of its own.
 
-## Features
+It is HAfAH 1.28.8, the release that goes with the Hivemind
+[Pixamind](https://github.com/pixagram-blockchain/pixamind) is made from. Nothing in its SQL is changed.
 
-- **Two API styles**: JSON-RPC 2.0 and direct REST endpoints
-- **No replay required**: Reads directly from HAF base tables
-- **Pure SQL**: All logic is implemented in PostgreSQL functions
-- **High performance**: Optimized queries with proper caching
+## Where it fits
 
-## Quick Start (Docker)
+| Repository | What it is |
+|---|---|
+| [pixacore](https://github.com/pixagram-blockchain/pixacore) | The blockchain node |
+| [paf](https://github.com/pixagram-blockchain/paf) | That node plus the SQL serializer and PostgreSQL: the database applications read |
+| **pafah** (this repository) | The account-history functions, installed inside that database |
+| [pixamind](https://github.com/pixagram-blockchain/pixamind) | Indexer and social API. It carries PAFAH as a submodule and installs it |
+| [pixa-node-api](https://github.com/pixagram-blockchain/pixa-node-api) | The Docker Compose setup of a public API node |
 
-### 1. Install the application
+On a Pixagram API node:
 
-```bash
-docker run --rm -it registry.gitlab.syncad.com/hive/hafah:latest \
-  install_app --postgres-url=postgresql://haf_admin@172.17.0.1:5432/haf_block_log
-```
+- Pixamind's `setup --with-apps`, the way pixa-node-api runs it, installs reputation_tracker, then
+  PAFAH, then Pixamind itself.
+- Pixamind's REST endpoints for an account's operations and pending rewards call PAFAH's functions
+  (`hafah_backend.*`).
+- PAFAH's own server, PostgREST with its URL rewriter, is not part of pixa-node-api. There the
+  JSON-RPC calls `account_history_api.*` and `condenser_api.get_account_history` are answered by the
+  node, pixacore.
 
-### 2. Run the server
+## Names
 
-```bash
-docker run --rm -it -p 8081:6543 \
-  -e POSTGRES_URL=postgresql://hafah_user@172.17.0.1:5432/haf_block_log \
-  registry.gitlab.syncad.com/hive/hafah:latest
-```
+PAFAH is the name of this repository. Inside, everything keeps the names HAfAH gave it, so that the
+applications and tools written for HAfAH run unchanged and Hive's releases can still be merged:
 
-The API is now available at `http://localhost:8081`.
+- the schemas `hafah_backend` and `hafah_endpoints`;
+- the roles `hafah_owner` and `hafah_user`;
+- the REST path `/hafah-api`, and the names of files and folders.
 
-## API Examples
+The database it is installed in keeps HAF's names too (`haf_block_log`, `haf_admin`): see
+[PAF's README](https://github.com/pixagram-blockchain/paf#names).
 
-### REST API
+## Install it by hand
 
-```bash
-# Get block
-curl http://localhost:8081/blocks/1
-
-# Get account history
-curl "http://localhost:8081/accounts/blocktrades/operations?page-size=10"
-
-# Get transaction
-curl http://localhost:8081/transactions/ef73d8fadf17e2590c6d96efc1ca868edd7dd613
-
-# API version
-curl http://localhost:8081/version
-```
-
-### JSON-RPC API
+Pixamind does this for an API node. On its own, with a PAF database reachable as `haf`:
 
 ```bash
-curl -X POST http://localhost:8081/ \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "account_history_api.get_account_history",
-    "params": {"account": "blocktrades", "start": -1, "limit": 10},
-    "id": 0
-  }'
+./scripts/install_app.sh --postgres-url=postgresql://haf_admin@haf:5432/haf_block_log
 ```
 
-## REST Endpoints
+The script creates the roles `hafah_owner` and `hafah_user` if they are missing, then the two schemas
+and their functions. It needs PAF's admin role, `haf_admin`.
 
-| Endpoint | Description |
-|----------|-------------|
-| `/blocks/{block-num}` | Get block details |
-| `/blocks/{block-num}/header` | Get block header |
-| `/blocks/{block-num}/operations` | Operations in block |
-| `/blocks?from-block&to-block` | Get block range |
-| `/transactions/{tx-id}` | Get transaction |
-| `/accounts/{name}/operations` | Account history |
-| `/operations?from-block&to-block` | Search operations |
-| `/operation-types` | List operation types |
-| `/version` | API version |
+## Documentation
 
-## JSON-RPC Methods
+PAFAH's API is HAfAH's, so Hive's documentation applies:
 
-| Method | Description |
-|--------|-------------|
-| `account_history_api.get_account_history` | Get account operation history |
-| `account_history_api.get_transaction` | Get transaction by hash |
-| `account_history_api.get_ops_in_block` | Get operations in block |
-| `account_history_api.enum_virtual_ops` | Enumerate virtual operations |
-| `block_api.get_block` | Get full block |
-| `block_api.get_block_header` | Get block header |
-| `block_api.get_block_range` | Get multiple blocks |
+- [doc/HAfAH_Overview.md](doc/HAfAH_Overview.md): the REST and JSON-RPC API, and running the server
+  (upstream's README)
+- [scripts/claude/](scripts/claude/): upstream's notes on the architecture, both APIs and the tests
 
-## Installation Options
+What differs on Pixagram are the operations PAF holds: from pixacore 1.31 the chain has NFT operations
+(ids 37, 93 and 94), described in
+[PAF's doc/pixa_node_1.31.0.md](https://github.com/pixagram-blockchain/paf/blob/main/doc/pixa_node_1.31.0.md).
+PAFAH has no code particular to them: it reads the operation types, and which of them are virtual, from
+PAF's `hafd.operation_types`.
 
-### Option 1: Docker (Recommended)
+## Credits
 
-See [Quick Start](#quick-start-docker) above.
-
-### Option 2: Direct Installation
-
-```bash
-# Install
-./scripts/install_app.sh --postgres-url=postgresql://haf_admin@localhost:5432/haf_block_log
-
-# Run PostgREST (requires PostgREST installed)
-./run.sh start 3000
-```
-
-## PostgreSQL Authentication
-
-If you're running PostgreSQL directly (not in Docker), configure authentication:
-
-**pg_hba.conf:**
-```
-host    haf_block_log    haf_admin     172.0.0.0/0    trust
-host    haf_block_log    hafah_user    172.0.0.0/0    trust
-```
-
-**postgresql.conf:**
-```
-listen_addresses = '172.17.0.1'  # or '*' for all interfaces
-```
-
-> **Warning**: The above configuration is for testing only. For production, use proper authentication methods.
-
-## Building from Source
-
-```bash
-scripts/ci-helpers/build_instance.sh "postgrest-latest" . registry.gitlab.syncad.com/hive/hafah \
-  --http-port=80 \
-  --haf-postgres-url=postgresql://haf_admin@haf-instance:5432/haf_block_log
-```
-
-## Testing
-
-```bash
-# REST API tests (Tavern)
-cd tests/tavern
-pytest -n auto .
-
-# Performance tests (requires JMeter)
-./tests/performance_test.py --postgres postgresql:///haf_block_log
-```
-
-## Architecture
-
-```
-┌─────────────┐
-│ HTTP Client │
-└──────┬──────┘
-       │
-┌──────▼──────┐
-│  PostgREST  │
-└──────┬──────┘
-       │
-┌──────▼──────────────────┐
-│  hafah_endpoints schema │  (Public API)
-└──────┬──────────────────┘
-       │
-┌──────▼──────────────────┐
-│  hafah_backend schema   │  (Implementation)
-└──────┬──────────────────┘
-       │
-┌──────▼──────────────────┐
-│  HAF Base Tables        │  (hive.*, hafd.*)
-└─────────────────────────┘
-```
-
-## License
-
-See [LICENSE](LICENSE) file.
-
-## Links
-
-- [HAF Block Explorer](https://gitlab.syncad.com/hive/hafbe) (parent project)
-- [HAF](https://gitlab.syncad.com/hive/haf) (Hive Application Framework)
-- [Hive](https://hive.io) (Hive blockchain)
+This is a fork of [HAfAH](https://gitlab.syncad.com/hive/HAfAH), developed by the Hive community and
+[Syncad](https://gitlab.syncad.com/hive). Provided as is, without warranty.
