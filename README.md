@@ -60,11 +60,25 @@ PAFAH's API is HAfAH's, so Hive's documentation applies:
   (upstream's README)
 - [scripts/claude/](scripts/claude/): upstream's notes on the architecture, both APIs and the tests
 
-What differs on Pixagram are the operations PAF holds: from pixacore 1.31 the chain has NFT operations
-(ids 37, 93 and 94), described in
-[PAF's doc/pixa_node_1.31.0.md](https://github.com/pixagram-blockchain/paf/blob/main/doc/pixa_node_1.31.0.md).
+What differs on Pixagram are the operations PAF holds:
+
+- from pixacore 1.31 the NFT operations (ids 37, 93 and 94), described in
+  [PAF's doc/pixa_node_1.31.0.md](https://github.com/pixagram-blockchain/paf/blob/main/doc/pixa_node_1.31.0.md);
+- from pixacore 1.32 `convert_request_returned_operation` (95), PXS that come back from a conversion, and
+  `account_restriction_changed_operation` (96), an account the witnesses restrict or free again, described in
+  [PAF's doc/pixa_node_1.32.1.md](https://github.com/pixagram-blockchain/paf/blob/main/doc/pixa_node_1.32.1.md).
+
 PAFAH has no code particular to them: it reads the operation types, and which of them are virtual, from
-PAF's `hafd.operation_types`.
+PAF's `hafd.operation_types`. So it needs no new version for them. But every update of the PAF extension drops two of
+PAFAH's objects, and `enum_virtual_ops` and `get_ops_in_block` fail until `scripts/install_app.sh` has run again: run it
+after each update of PAF.
+
+To ask for one type only, `account_history_api` takes these filters:
+
+| Operation | `get_account_history`: `operation_filter_high` | `enum_virtual_ops`: `filter` |
+|---|---|---|
+| `convert_request_returned_operation` | 2147483648 | 35184372088832 |
+| `account_restriction_changed_operation` | 4294967296 | 70368744177664 |
 
 ## Credits
 
